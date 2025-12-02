@@ -1,0 +1,243 @@
+﻿@page "/publicaciones/crear"
+@using Mangako.Models
+@using Mangako.Services
+@inject PublicacionService PublicacionService
+@inject CategoriaService CategoriaService
+@inject NavigationManager Navigation
+
+
+<PageTitle>Crear Publicación - MangaKo</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="mangako-card">
+                <div class="d-flex align-items-center mb-4">
+                    <button class="btn btn-outline-secondary me-3" @onclick="Cancelar">
+                        ← Volver
+                    </button>
+                    <h2 class="mb-0">✨ Nueva Publicación</h2>
+                </div>
+
+                <EditForm Model="@nuevaPublicacion" OnValidSubmit="@GuardarPublicacion">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="alert alert-danger" />
+
+                    <!-- Título -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Título *</label>
+                        <InputText class="form-control form-control-lg"
+                                   @bind-Value="nuevaPublicacion.Titulo"
+                                   placeholder="Ej: Attack on Titan - Final Season" />
+                        <ValidationMessage For="@(() => nuevaPublicacion.Titulo)" class="text-danger" />
+                    </div>
+
+                    <!-- Tipo y Categoría -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Tipo *</label>
+                            <InputSelect class="form-select form-select-lg" @bind-Value="nuevaPublicacion.TipoPublicacion">
+                                <option value="Anime">📺 Anime</option>
+                                <option value="Manga">📖 Manga</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Categoría *</label>
+                            <InputSelect class="form-select form-select-lg" @bind-Value="nuevaPublicacion.CategoriaId">
+                                <option value="0">Selecciona una categoría</option>
+                                @foreach (var cat in categorias)
+                                {
+                                    <option value="@cat.Id">@cat.Icono @cat.Nombre</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => nuevaPublicacion.CategoriaId)" class="text-danger" />
+                        </div>
+                    </div>
+
+                    <!-- Calificación -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            Calificación: <span class="highlight-text fs-4">@nuevaPublicacion.Calificacion/10</span> ⭐
+                        </label>
+                        <input type="range" class="form-range custom-range" min="1" max="10"
+                               @bind="nuevaPublicacion.Calificacion" @bind:event="oninput" />
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">1 - Mala</small>
+                            <small class="text-muted">5 - Regular</small>
+                            <small class="text-muted">10 - Obra Maestra</small>
+                        </div>
+                    </div>
+
+                    <!-- URL de Imagen -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">URL de Imagen (opcional)</label>
+                        <InputText class="form-control"
+                                   @bind-Value="nuevaPublicacion.ImagenUrl"
+                                   placeholder="https://ejemplo.com/imagen.jpg"
+                                   @oninput="() => imagenError = false" />
+                        <small class="text-muted">Puedes usar URLs de imgur, MyAnimeList, etc.</small>
+
+                        @if (!string.IsNullOrEmpty(nuevaPublicacion.ImagenUrl))
+                        {
+                            <div class="mt-3 text-center">
+                                @if (!imagenError)
+                                {
+                                    <img src="@nuevaPublicacion.ImagenUrl"
+                                         alt="Vista previa"
+                                         class="img-thumbnail preview-image"
+                                         @onerror="HandleImagenError" />
+                                }
+                                else
+                                {
+                                    <div class="alert alert-warning">
+                                        ⚠️ No se pudo cargar la imagen. Verifica la URL.
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Contenido -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tu recomendación *</label>
+                        <InputTextArea class="form-control"
+                                       rows="10"
+                                       @bind-Value="nuevaPublicacion.Contenido"
+                                       placeholder="Comparte tu opinión, lo que más te gustó, por qué lo recomiendas..." />
+                        <ValidationMessage For="@(() => nuevaPublicacion.Contenido)" class="text-danger" />
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-muted">Cuenta tu experiencia con detalle</small>
+                            <small class="@(nuevaPublicacion.Contenido.Length > 4500 ? "text-danger" : "text-muted")">
+                                @nuevaPublicacion.Contenido.Length / 5000 caracteres
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Autor -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Tu nombre *</label>
+                        <InputText class="form-control"
+                                   @bind-Value="nuevaPublicacion.AutorNombre"
+                                   placeholder="Nombre o alias" />
+                        <small class="text-muted">¿Cómo quieres que te identifiquen?</small>
+                    </div>
+
+                    <!-- Destacado -->
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <InputCheckbox class="form-check-input custom-switch"
+                                           @bind-Value="nuevaPublicacion.EsDestacado"
+                                           id="destacado" />
+                            <label class="form-check-label fw-bold" for="destacado">
+                                ⭐ Marcar como publicación destacada
+                            </label>
+                            <br />
+                            <small class="text-muted">Las publicaciones destacadas aparecen en la página principal</small>
+                        </div>
+                    </div>
+
+                    <!-- Botones -->
+                    <div class="d-flex gap-3 pt-3 border-top">
+                        <button type="submit" class="btn btn-mangako-primary btn-lg flex-grow-1" disabled="@guardando">
+                            @if (guardando)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Publicando...</span>
+                            }
+                            else
+                            {
+                                <span>💾 Publicar Recomendación</span>
+                            }
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="Cancelar" disabled="@guardando">
+                            ❌ Cancelar
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Publicacion nuevaPublicacion = new()
+    {
+        Calificacion = 5,
+        TipoPublicacion = "Anime",
+        AutorNombre = "Anónimo",
+        Contenido = "",
+        Titulo = ""
+    };
+
+    private List<Categoria> categorias = new();
+    private bool guardando = false;
+    private bool imagenError = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categorias = await CategoriaService.ObtenerTodasAsync();
+    }
+
+    private async Task GuardarPublicacion()
+    {
+        if (nuevaPublicacion.CategoriaId == 0)
+        {
+            return;
+        }
+
+        guardando = true;
+
+        try
+        {
+            await PublicacionService.CrearPublicacionAsync(nuevaPublicacion);
+            Navigation.NavigateTo("/publicaciones");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al guardar: {ex.Message}");
+            guardando = false;
+        }
+    }
+
+    private void Cancelar()
+    {
+        Navigation.NavigateTo("/publicaciones");
+    }
+
+    private void HandleImagenError()
+    {
+        imagenError = true;
+    }
+}
+
+<style>
+    .preview-image {
+        max-height: 300px;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
+    .custom-range::-webkit-slider-thumb {
+        background: linear-gradient(135deg, #F06292 0%, #BA68C8 100%);
+        width: 20px;
+        height: 20px;
+    }
+
+    .custom-range::-moz-range-thumb {
+        background: linear-gradient(135deg, #F06292 0%, #BA68C8 100%);
+        width: 20px;
+        height: 20px;
+    }
+
+    .custom-switch:checked {
+        background-color: #F06292;
+        border-color: #F06292;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #F06292;
+        box-shadow: 0 0 0 0.25rem rgba(240, 98, 146, 0.25);
+    }
+</style>

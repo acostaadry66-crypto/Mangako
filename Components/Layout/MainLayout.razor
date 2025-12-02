@@ -1,0 +1,48 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <span class="highlight-text" style="font-weight: 600;">
+                Blog de Recomendaciones Anime & Manga
+            </span>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    <span style="background-color: var(--color-primary);">
+        Ha ocurrido un error. Por favor recarga la página.
+    </span>
+    <a href="" class="reload">Recargar</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+<style>
+    .top-row {
+        background: white;
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        padding: 1rem 2rem;
+    }
+
+        .top-row .highlight-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.75rem;
+            letter-spacing: -0.5px;
+        }
+
+    .content {
+        padding: 2rem;
+        background: var(--bg-secondary);
+        min-height: calc(100vh - 120px);
+    }
+</style>

@@ -1,0 +1,328 @@
+﻿@page "/"
+@using Mangako.Models
+@using Mangako.Services
+@inject PublicacionService PublicacionService
+@inject NavigationManager Navigation
+
+
+<PageTitle>MangaKo - Inicio</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Header Principal -->
+    <div class="mangako-header text-center mb-5">
+        <h1 class="display-3 mb-3 animate-fade-in">🌸 Bienvenido a MangaKõ 🌸</h1>
+        <p class="lead fs-4">Tu espacio para descubrir y compartir recomendaciones de anime y manga</p>
+        <button class="btn btn-mangako-primary btn-lg mt-3" @onclick="CrearPublicacion">
+            ✨ Crear Publicación
+        </button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Columna Principal -->
+        <div class="col-lg-8">
+            <div class="mangako-card">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="mb-0">✨ Últimas Recomendaciones</h2>
+                    <a href="/publicaciones" class="btn btn-outline-primary btn-sm">
+                        Ver todas →
+                    </a>
+                </div>
+
+                @if (publicacionesRecientes == null)
+                {
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                }
+                else if (!publicacionesRecientes.Any())
+                {
+                    <div class="text-center py-5">
+                        <p class="text-muted fs-5">📭</p>
+                        <p class="text-muted">No hay publicaciones aún.</p>
+                        <p class="text-muted">¡Sé el primero en compartir una recomendación!</p>
+                        <button class="btn btn-mangako-primary mt-3" @onclick="CrearPublicacion">
+                            Crear la primera publicación
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var pub in publicacionesRecientes)
+                    {
+                        <div class="recommendation-preview mb-3" @onclick="() => VerDetalle(pub.Id)">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h4 class="highlight-text mb-0">@pub.Titulo</h4>
+                                <span class="badge bg-warning text-dark">⭐ @pub.Calificacion/10</span>
+                            </div>
+                            <div class="mb-2">
+                                <span class="badge me-1" style="background-color: @pub.Categoria?.ColorHex">
+                                    @pub.Categoria?.Icono @pub.Categoria?.Nombre
+                                </span>
+                                <span class="badge bg-secondary">@pub.TipoPublicacion</span>
+                            </div>
+                            <p class="mb-2 text-muted">
+                                @(pub.Contenido.Length > 150 ? pub.Contenido.Substring(0, 150) + "..." : pub.Contenido)
+                            </p>
+                            <small class="text-muted">
+                                👤 @pub.AutorNombre •
+                                📅 @pub.FechaCreacion.ToString("dd/MM/yyyy") •
+                                👁️ @pub.Vistas vistas •
+                                💬 @pub.Comentarios.Count comentarios
+                            </small>
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Destacados -->
+            @if (publicacionesDestacadas != null && publicacionesDestacadas.Any())
+            {
+                <div class="mangako-card mt-4">
+                    <h2 class="mb-4">⭐ Publicaciones Destacadas</h2>
+                    <div class="row g-3">
+                        @foreach (var pub in publicacionesDestacadas.Take(3))
+                        {
+                            <div class="col-md-4">
+                                <div class="card-destacada" @onclick="() => VerDetalle(pub.Id)">
+                                    @if (!string.IsNullOrEmpty(pub.ImagenUrl))
+                                    {
+                                        <img src="@pub.ImagenUrl" class="card-img-destacada" alt="@pub.Titulo" />
+                                    }
+                                    else
+                                    {
+                                        <div class="card-img-placeholder">
+                                            @pub.Categoria?.Icono
+                                        </div>
+                                    }
+                                    <div class="p-3">
+                                        <h6 class="highlight-text mb-1">@pub.Titulo</h6>
+                                        <small class="text-muted">⭐ @pub.Calificacion/10</small>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Estadísticas -->
+            <div class="mangako-card mb-4">
+                <h3 class="mb-3">📊 Estadísticas</h3>
+                @if (estadisticas != null)
+                {
+                    <ul class="list-unstyled stats-list">
+                        <li class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>📝 Publicaciones</span>
+                                <strong class="fs-4 highlight-text">@estadisticas.TotalPublicaciones</strong>
+                            </div>
+                        </li>
+                        <li class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>💬 Comentarios</span>
+                                <strong class="fs-4 highlight-text">@estadisticas.TotalComentarios</strong>
+                            </div>
+                        </li>
+                        <li class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>👁️ Vistas Totales</span>
+                                <strong class="fs-4 highlight-text">@estadisticas.TotalVistas</strong>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>⭐ Calificación Promedio</span>
+                                <strong class="fs-4 highlight-text">@estadisticas.CalificacionPromedio.ToString("F1")/10</strong>
+                            </div>
+                        </li>
+                    </ul>
+                }
+                else
+                {
+                    <div class="text-center">
+                        <div class="spinner-border spinner-border-sm text-primary"></div>
+                    </div>
+                }
+            </div>
+
+            <!-- Categorías -->
+            <div class="mangako-card">
+                <h3 class="mb-3">🔥 Categorías</h3>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge-categoria" style="background-color: #F06292;">⚔️ Shonen</span>
+                    <span class="badge-categoria" style="background-color: #3F51B5;">🎭 Seinen</span>
+                    <span class="badge-categoria" style="background-color: #EC407A;">💕 Shojo</span>
+                    <span class="badge-categoria" style="background-color: #AB47BC;">🌍 Isekai</span>
+                    <span class="badge-categoria" style="background-color: #66BB6A;">☕ Slice of Life</span>
+                    <span class="badge-categoria" style="background-color: #78909C;">🤖 Mecha</span>
+                    <span class="badge-categoria" style="background-color: #FF7043;">⚽ Deportes</span>
+                    <span class="badge-categoria" style="background-color: #424242;">👻 Terror</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Llamada a la acción -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="mangako-card text-center py-5 cta-card">
+                <h3 class="mb-3">🚀 ¿Listo para empezar?</h3>
+                <p class="mb-4 fs-5">Comparte tus anime y manga favoritos con la comunidad</p>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <button class="btn btn-mangako-primary btn-lg" @onclick="CrearPublicacion">
+                        ✨ Crear Publicación
+                    </button>
+                    <a href="/publicaciones" class="btn btn-outline-primary btn-lg">
+                        📚 Explorar Publicaciones
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Publicacion>? publicacionesRecientes;
+    private List<Publicacion>? publicacionesDestacadas;
+    private EstadisticasHome? estadisticas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        try
+        {
+            var todasPublicaciones = await PublicacionService.ObtenerTodasAsync();
+            publicacionesRecientes = todasPublicaciones.Take(5).ToList();
+            publicacionesDestacadas = await PublicacionService.ObtenerDestacadasAsync();
+
+            estadisticas = new EstadisticasHome
+            {
+                TotalPublicaciones = todasPublicaciones.Count,
+                TotalComentarios = todasPublicaciones.Sum(p => p.Comentarios.Count),
+                TotalVistas = todasPublicaciones.Sum(p => p.Vistas),
+                CalificacionPromedio = todasPublicaciones.Any()
+                        ? todasPublicaciones.Average(p => p.Calificacion)
+                        : 0
+            };
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar datos: {ex.Message}");
+        }
+    }
+
+    private void CrearPublicacion()
+    {
+        Navigation.NavigateTo("/publicaciones/crear");
+    }
+
+    private void VerDetalle(int id)
+    {
+        Navigation.NavigateTo($"/publicaciones/{id}");
+    }
+
+    private class EstadisticasHome
+    {
+        public int TotalPublicaciones { get; set; }
+        public int TotalComentarios { get; set; }
+        public int TotalVistas { get; set; }
+        public double CalificacionPromedio { get; set; }
+    }
+}
+
+<style>
+    .animate-fade-in {
+        animation: fadeIn 1s ease-in;
+    }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .recommendation-preview {
+        padding: 1.5rem;
+        border-left: 4px solid #F06292;
+        background: linear-gradient(135deg, rgba(240, 98, 146, 0.05) 0%, rgba(186, 104, 200, 0.03) 100%);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+        .recommendation-preview:hover {
+            transform: translateX(10px);
+            background: linear-gradient(135deg, rgba(240, 98, 146, 0.1) 0%, rgba(186, 104, 200, 0.06) 100%);
+            box-shadow: 0 4px 12px rgba(240, 98, 146, 0.2);
+        }
+
+    .card-destacada {
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+        .card-destacada:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 20px rgba(240, 98, 146, 0.3);
+        }
+
+    .card-img-destacada {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+    }
+
+    .card-img-placeholder {
+        width: 100%;
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #F06292 0%, #BA68C8 100%);
+        font-size: 4rem;
+        color: white;
+    }
+
+    .stats-list li {
+        padding: 1rem;
+        border-radius: 8px;
+        background-color: rgba(240, 98, 146, 0.05);
+    }
+
+    .badge-categoria {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+        .badge-categoria:hover {
+            transform: scale(1.1);
+        }
+
+    .cta-card {
+        background: linear-gradient(135deg, rgba(240, 98, 146, 0.1) 0%, rgba(186, 104, 200, 0.1) 100%);
+        border: 2px dashed #F06292;
+    }
+</style>
